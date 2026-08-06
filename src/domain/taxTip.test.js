@@ -194,10 +194,10 @@ describe('computeTipCents', () => {
   });
 
   it('treats a missing percentage or non-finite flat amount as zero', () => {
+    const noPercent = { ...base };
     // @ts-expect-error deliberately omitting percent
-    expect(
-      computeTipCents({ ...base, percent: undefined }, 3000, 0, 'restaurant'),
-    ).toBe(0);
+    delete noPercent.percent;
+    expect(computeTipCents(noPercent, 3000, 0, 'restaurant')).toBe(0);
     expect(
       computeTipCents({ ...base, kind: 'flat', flatCents: NaN }, 3000, 0, 'restaurant'),
     ).toBe(0);
