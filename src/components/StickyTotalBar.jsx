@@ -1,4 +1,5 @@
 import { AlertTriangle } from 'lucide-react';
+import { FlashOnChange } from './ui/FlashOnChange.jsx';
 import { formatCents } from '../domain/money.js';
 
 /**
@@ -32,7 +33,7 @@ export function StickyTotalBar({
             </span>
           )}
           <span className="tnum block text-xl font-semibold text-text">
-            {formatCents(totalCents)}
+            <FlashOnChange value={formatCents(totalCents)} />
           </span>
         </div>
         <button

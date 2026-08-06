@@ -8,6 +8,7 @@ import {
 } from './store/selectors.js';
 import { useTheme } from './hooks/useTheme.js';
 import { useBillFile } from './hooks/useBillFile.js';
+import { useKeyboardShortcuts } from './hooks/useKeyboardShortcuts.js';
 import { BillHeader } from './components/BillHeader.jsx';
 import { PersonManager } from './components/PersonManager.jsx';
 import { ItemList } from './components/ItemList.jsx';
@@ -67,8 +68,24 @@ export default function App() {
     [store],
   );
 
-  const jumpToSummary = () =>
+  const jumpToSummary = useCallback(() => {
     document.getElementById('summary')?.scrollIntoView({ behavior: 'smooth' });
+  }, []);
+
+  const focusPersonField = useCallback(() => {
+    /** @type {HTMLInputElement | null} */
+    const field = document.querySelector('input[aria-label="Add a person by name"]');
+    field?.focus();
+  }, []);
+
+  const addItem = useCallback(() => store.addItem(), [store]);
+
+  useKeyboardShortcuts({
+    onAddItem: addItem,
+    onFocusPerson: focusPersonField,
+    onToggleTheme: toggleTheme,
+    onJumpToSummary: jumpToSummary,
+  });
 
   const isEmpty = bill.people.length === 0 && bill.items.length === 0;
 
@@ -139,13 +156,13 @@ export default function App() {
                 items={bill.items}
                 people={bill.people}
                 splits={breakdown.itemSplits}
-                onAdd={() => store.addItem()}
+                onAdd={addItem}
                 makeActions={makeItemActions}
               />
             )}
 
             {isEmpty && (
-              <Button variant="secondary" fullWidth onClick={() => store.addItem()}>
+              <Button variant="secondary" fullWidth onClick={addItem}>
                 <Plus size={16} aria-hidden="true" />
                 Add an item
               </Button>

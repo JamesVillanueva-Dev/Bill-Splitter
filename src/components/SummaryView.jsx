@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { AlertTriangle, Check, Copy, Download, Upload, Users } from 'lucide-react';
 import { PersonSummaryCard } from './PersonSummaryCard.jsx';
 import { Button } from './ui/Button.jsx';
+import { FlashOnChange } from './ui/FlashOnChange.jsx';
 import { formatCents } from '../domain/money.js';
 import { formatSummaryText } from '../domain/bill.js';
 import { sumCents } from '../domain/allocate.js';
@@ -67,7 +68,7 @@ export function SummaryView({ bill, breakdown, onExport, onImport }) {
         className="rounded-md border border-border bg-surface-2 p-4 text-center"
       >
         <p className="tnum text-3xl font-semibold text-accent">
-          {formatCents(breakdown.grandTotalCents)}
+          <FlashOnChange value={formatCents(breakdown.grandTotalCents)} />
         </p>
         <p className="tnum mt-1 text-xs text-muted">
           Items {formatCents(breakdown.itemsSubtotalCents)}
