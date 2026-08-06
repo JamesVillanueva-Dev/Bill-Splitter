@@ -21,6 +21,10 @@ export default mergeConfig(
           'src/test/**',
           'src/main.jsx',
           'src/**/index.js',
+          // Type declarations only — JSDoc typedefs plus `export {}`. There is
+          // no runtime behaviour here to exercise, and the types it declares are
+          // checked by `npm run typecheck`, not by tests.
+          'src/domain/types.js',
         ],
         // The domain layer is the money math: nothing in it may go unexercised.
         thresholds: {
