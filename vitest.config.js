@@ -6,12 +6,22 @@ import viteConfig from './vite.config.js';
 export default mergeConfig(
   viteConfig,
   defineConfig({
+    // The React plugin configures the automatic JSX runtime for the client
+    // build, but Vitest transforms through the SSR pipeline, which does not pick
+    // it up — without this, JSX in tests compiles to `React.createElement` and
+    // every render throws "React is not defined".
+    esbuild: { jsx: 'automatic', jsxImportSource: 'react' },
     test: {
       globals: true,
       environment: 'jsdom',
       setupFiles: ['./src/test/setup.js'],
       css: true,
       restoreMocks: true,
+      // The full-flow test drives ~40 user-event interactions, each of which
+      // waits out its own timers. That fits in 5s normally but not under v8
+      // coverage instrumentation, so the ceiling is raised rather than the test
+      // being trimmed.
+      testTimeout: 30_000,
       coverage: {
         provider: 'v8',
         reporter: ['text', 'html', 'lcov'],

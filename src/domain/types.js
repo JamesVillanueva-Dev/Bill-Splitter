@@ -222,6 +222,10 @@
  *
  * @typedef {Object} BillBreakdown
  * @property {PersonBreakdown[]} people In the same order as `bill.people`.
+ * @property {import('./split.js').ItemSplit[]} itemSplits One per item, in bill
+ *   order, so the UI can render a per-row preview without re-splitting.
+ * @property {import('./charges.js').ChargeAllocation[]} chargeAllocations Global
+ *   charges then split charges, so each charge row can show who owes what.
  * @property {number} itemsSubtotalCents Every item, assigned or not.
  * @property {number} assignedSubtotalCents Only items with at least one assignee.
  * @property {number} unassignedCents Line totals of items with no assignees.

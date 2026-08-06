@@ -49,6 +49,57 @@ export const STORAGE_KEY = 'bill-splitter-state';
  */
 
 /**
+ * Every mutation the UI can perform.
+ *
+ * Declared as a named type so components can accept a typed action bag rather
+ * than an untyped object — without it, a typo in an action name inside a
+ * component is only discovered by clicking the button.
+ *
+ * @typedef {Object} BillActions
+ * @property {(name: string) => void} setBillName
+ * @property {(mode: import('../domain/types.js').BillMode) => void} setMode
+ * @property {() => void} newBill
+ * @property {(billId: string) => void} selectBill
+ * @property {(billId: string) => void} duplicateBillById
+ * @property {(billId: string) => void} deleteBill
+ * @property {(name: string) => void} addPerson
+ * @property {(personId: string, name: string) => void} renamePerson
+ * @property {(personId: string) => void} removePerson
+ * @property {(overrides?: Partial<LineItem>) => void} addItem
+ * @property {(itemId: string, patch: Partial<LineItem>) => void} updateItem
+ * @property {(itemId: string) => void} removeItem
+ * @property {(itemId: string, personId: string) => void} toggleAssignee
+ * @property {(itemId: string) => void} toggleAssignAll
+ * @property {(itemId: string, splitMode: SplitMode) => void} setItemSplitMode
+ * @property {(itemId: string, personId: string, shares: number) => void} setItemShare
+ * @property {(itemId: string, personId: string, cents: number) => void} setItemExact
+ * @property {(overrides?: Partial<GlobalCharge>) => void} addGlobalCharge
+ * @property {(chargeId: string, patch: Partial<GlobalCharge>) => void} updateGlobalCharge
+ * @property {(chargeId: string, personId: string, shares: number) => void} setGlobalChargeShare
+ * @property {(chargeId: string) => void} removeGlobalCharge
+ * @property {(overrides?: Partial<SplitCharge>) => void} addSplitCharge
+ * @property {(chargeId: string, patch: Partial<SplitCharge>) => void} updateSplitCharge
+ * @property {(chargeId: string, personId: string) => void} toggleSplitParticipant
+ * @property {(chargeId: string) => void} removeSplitCharge
+ * @property {(ratePercent: number) => void} setTaxRate
+ * @property {(amountCents: number) => void} setTaxAmount
+ * @property {(allocation: SimpleAllocation) => void} setTaxAllocation
+ * @property {(percent: number) => void} setTipPercent
+ * @property {(flatCents: number) => void} setTipFlat
+ * @property {(basis: 'pretax' | 'posttax') => void} setTipBasis
+ * @property {(allocation: SimpleAllocation) => void} setTipAllocation
+ * @property {(roundToCents: number) => void} setTipRounding
+ * @property {(raw: unknown) => boolean} importBill
+ * @property {() => void} undoLastDelete
+ * @property {() => void} dismissUndo
+ * @property {() => void} resetAll
+ */
+
+/**
+ * @typedef {BillStoreState & BillActions} BillStore
+ */
+
+/**
  * Apply a function to the active bill, refreshing `updatedAt`.
  *
  * Every mutation goes through here, so there is exactly one place that knows how
@@ -178,7 +229,7 @@ export function migrate(persisted, version) {
  */
 export const useBillStore = create()(
   persist(
-    /** @returns {BillStoreState & Record<string, any>} */
+    /** @returns {BillStore} */
     (set, get) => ({
       ...initialState(),
 

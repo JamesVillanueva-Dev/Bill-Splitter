@@ -4,7 +4,7 @@ import {
   clearBreakdownMemo,
   selectActiveBill,
   selectBreakdownFor,
-  selectSortedBills,
+  sortBillsByRecency,
 } from './selectors.js';
 import { computeBill } from '../domain/bill.js';
 
@@ -588,7 +588,17 @@ describe('selectors', () => {
     actions().setBillName('First');
     actions().newBill();
     actions().setBillName('Second');
-    const sorted = selectSortedBills(useBillStore.getState());
+    const sorted = sortBillsByRecency(useBillStore.getState().bills);
     expect(sorted[0].name).toBe('Second');
+  });
+
+  it('does not mutate the array it sorts', () => {
+    actions().newBill();
+    const bills = /** @type {import('../domain/types.js').Bill[]} */ (
+      useBillStore.getState().bills
+    );
+    const before = bills.map((b) => b.id);
+    sortBillsByRecency(bills);
+    expect(bills.map((b) => b.id)).toEqual(before);
   });
 });

@@ -212,6 +212,8 @@ export function computeBill(rawBill) {
 
   return {
     people: peopleBreakdowns,
+    itemSplits: itemTotals.splits,
+    chargeAllocations: chargeTotals.allocations,
     itemsSubtotalCents: itemTotals.itemsSubtotalCents,
     assignedSubtotalCents: itemTotals.assignedSubtotalCents,
     unassignedCents: itemTotals.unassignedCents,

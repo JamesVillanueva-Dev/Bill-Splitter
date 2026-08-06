@@ -80,11 +80,16 @@ export function findPerson(bill, personId) {
  * recently created — which keeps the list order stable instead of letting it
  * depend on the sort implementation.
  *
- * @param {import('./useBillStore.js').BillStoreState} state
+ * Deliberately takes the array rather than the store state, so it cannot be
+ * passed straight to `useBillStore()`. It builds a new array on every call, and
+ * a Zustand selector that never returns a stable reference makes
+ * `useSyncExternalStore` re-render forever. Callers wrap it in `useMemo`.
+ *
+ * @param {Bill[]} bills
  * @returns {Bill[]}
  */
-export function selectSortedBills(state) {
-  return state.bills
+export function sortBillsByRecency(bills) {
+  return bills
     .map((bill, index) => ({ bill, index }))
     .sort((a, b) => b.bill.updatedAt - a.bill.updatedAt || b.index - a.index)
     .map((entry) => entry.bill);

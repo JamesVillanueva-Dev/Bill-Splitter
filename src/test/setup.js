@@ -1,6 +1,6 @@
 import '@testing-library/jest-dom/vitest';
 import { cleanup } from '@testing-library/react';
-import { afterEach, beforeEach, vi } from 'vitest';
+import { afterEach, beforeEach } from 'vitest';
 
 beforeEach(() => {
   localStorage.clear();
@@ -11,23 +11,31 @@ afterEach(() => {
   cleanup();
 });
 
-// jsdom implements neither of these, and both are used by the theme toggle and
-// the copy-summary button.
+// jsdom implements neither of these. They are installed as plain functions
+// rather than `vi.fn()` because `restoreMocks: true` strips a spy's
+// implementation before every test, which would leave matchMedia returning
+// undefined and crash any component that subscribes to it.
 if (!window.matchMedia) {
-  window.matchMedia = vi.fn().mockImplementation((query) => ({
-    matches: false,
-    media: query,
-    onchange: null,
-    addEventListener: vi.fn(),
-    removeEventListener: vi.fn(),
-    dispatchEvent: vi.fn(),
-  }));
+  Object.defineProperty(window, 'matchMedia', {
+    writable: true,
+    configurable: true,
+    value: (/** @type {string} */ query) => ({
+      matches: false,
+      media: query,
+      onchange: null,
+      addListener: () => {},
+      removeListener: () => {},
+      addEventListener: () => {},
+      removeEventListener: () => {},
+      dispatchEvent: () => false,
+    }),
+  });
 }
 
 if (!navigator.clipboard) {
   Object.defineProperty(navigator, 'clipboard', {
-    value: { writeText: vi.fn().mockResolvedValue(undefined) },
     writable: true,
     configurable: true,
+    value: { writeText: () => Promise.resolve() },
   });
 }
