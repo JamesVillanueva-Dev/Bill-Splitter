@@ -1,0 +1,41 @@
+import { defineConfig, mergeConfig } from 'vitest/config';
+import viteConfig from './vite.config.js';
+
+// Merged with the app's Vite config so component tests get the same React and
+// Tailwind transforms the real build uses.
+export default mergeConfig(
+  viteConfig,
+  defineConfig({
+    test: {
+      globals: true,
+      environment: 'jsdom',
+      setupFiles: ['./src/test/setup.js'],
+      css: true,
+      restoreMocks: true,
+      coverage: {
+        provider: 'v8',
+        reporter: ['text', 'html', 'lcov'],
+        include: ['src/**/*.{js,jsx}'],
+        exclude: [
+          'src/**/*.test.{js,jsx}',
+          'src/test/**',
+          'src/main.jsx',
+          'src/**/index.js',
+        ],
+        // The domain layer is the money math: nothing in it may go unexercised.
+        thresholds: {
+          lines: 85,
+          functions: 85,
+          branches: 85,
+          statements: 85,
+          'src/domain/**/*.js': {
+            lines: 100,
+            functions: 100,
+            branches: 100,
+            statements: 100,
+          },
+        },
+      },
+    },
+  }),
+);

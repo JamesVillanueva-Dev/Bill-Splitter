@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta
+      name="description"
+      content="Split an itemized restaurant bill exactly. Assign every receipt line item to the people who ordered it, then allocate tax, tip, and shared charges to the penny. Works offline, no account."
+    />
+    <meta name="theme-color" content="#0d0d0f" />
+    <title>Bill Splitter — itemized, to the penny</title>
+    <script>
+      // Applied before first paint so the correct theme is painted once, with no
+      // flash of the wrong background.
+      (() => {
+        try {
+          const stored = localStorage.getItem('bill-splitter-theme');
+          const theme =
+            stored === 'light' || stored === 'dark'
+              ? stored
+              : window.matchMedia('(prefers-color-scheme: dark)').matches
+                ? 'dark'
+                : 'light';
+          document.documentElement.dataset.theme = theme;
+        } catch {
+          document.documentElement.dataset.theme = 'light';
+        }
+      })();
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.jsx"></script>
+  </body>
+</html>
