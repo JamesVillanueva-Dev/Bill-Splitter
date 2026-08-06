@@ -1,1 +1,1 @@
-# Bill-Splitter-
+# Bill-Splitter
