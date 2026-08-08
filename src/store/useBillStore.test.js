@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { SCHEMA_VERSION, STORAGE_KEY, migrate, useBillStore } from './useBillStore.js';
 import {
   clearBreakdownMemo,
+  findPerson,
   selectActiveBill,
   selectBreakdownFor,
   sortBillsByRecency,
@@ -600,5 +601,35 @@ describe('selectors', () => {
     const before = bills.map((b) => b.id);
     sortBillsByRecency(bills);
     expect(bills.map((b) => b.id)).toEqual(before);
+  });
+
+  it('breaks a same-millisecond tie by insertion order, not sort stability', () => {
+    actions().newBill();
+    const bills = /** @type {import('../domain/types.js').Bill[]} */ (
+      useBillStore.getState().bills
+    );
+    const stamped = bills.map((b, i) => ({ ...b, updatedAt: 1000, name: `B${i}` }));
+    useBillStore.setState({ bills: stamped });
+
+    // Later in the array means more recently created, so it leads.
+    expect(sortBillsByRecency(stamped).map((b) => b.name)).toEqual(['B1', 'B0']);
+  });
+
+  it('finds a person by id and returns undefined for one who is gone', () => {
+    actions().addPerson('Alice');
+    actions().addPerson('Bob');
+    const bill = active();
+
+    expect(findPerson(bill, bill.people[1].id)?.name).toBe('Bob');
+    expect(findPerson(bill, 'ghost')).toBeUndefined();
+  });
+
+  it('stops finding a person once they are removed', () => {
+    actions().addPerson('Alice');
+    const personId = active().people[0].id;
+    expect(findPerson(active(), personId)).toBeDefined();
+
+    actions().removePerson(personId);
+    expect(findPerson(active(), personId)).toBeUndefined();
   });
 });

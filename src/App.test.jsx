@@ -6,7 +6,7 @@
  * the test cannot find it and fails.
  */
 import { beforeEach, describe, expect, it } from 'vitest';
-import { render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import App from './App.jsx';
 import { useBillStore } from './store/useBillStore.js';
@@ -558,5 +558,58 @@ describe('saved bills', () => {
 
     await user.keyboard('{Escape}');
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+});
+
+describe('a failed import', () => {
+  /**
+   * Hand the hidden file input a file, the way the picker would.
+   *
+   * The input is `aria-hidden` and off-screen by design — it exists only to be
+   * clicked programmatically — so it is reached through the DOM rather than by
+   * role.
+   *
+   * @param {HTMLElement} container
+   * @param {string} contents
+   */
+  async function pickFile(container, contents) {
+    const input = /** @type {HTMLInputElement} */ (
+      container.querySelector('input[type="file"]')
+    );
+    const file = new File([contents], 'bill.json', { type: 'application/json' });
+    fireEvent.change(input, { target: { files: [file] } });
+    // The read is the app's only genuinely async work.
+    await screen.findByRole('alert');
+  }
+
+  it('explains unreadable JSON and promises the current bill is intact', async () => {
+    const { container } = render(<App />);
+    await addPerson(userEvent.setup(), 'Alice');
+
+    await pickFile(container, 'not json at all');
+
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      /couldn't read that file.*hasn't changed/i,
+    );
+    // The promise the message makes has to actually hold.
+    expect(useBillStore.getState().bills[0].people[0].name).toBe('Alice');
+  });
+
+  it('distinguishes a readable file that is not a bill', async () => {
+    const { container } = render(<App />);
+
+    await pickFile(container, JSON.stringify({ hello: 'world' }));
+
+    expect(screen.getByRole('alert')).toHaveTextContent(/isn't a bill exported by/i);
+  });
+
+  it('lets the user dismiss the message', async () => {
+    const user = userEvent.setup();
+    const { container } = render(<App />);
+
+    await pickFile(container, 'not json at all');
+    await user.click(screen.getByRole('button', { name: 'Dismiss' }));
+
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 });
