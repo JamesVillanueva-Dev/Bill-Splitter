@@ -65,7 +65,7 @@ export const STORAGE_KEY = 'bill-splitter-state';
  * @property {(name: string) => void} addPerson
  * @property {(personId: string, name: string) => void} renamePerson
  * @property {(personId: string) => void} removePerson
- * @property {(overrides?: Partial<LineItem>) => void} addItem
+ * @property {(overrides?: Partial<LineItem>) => string} addItem
  * @property {(itemId: string, patch: Partial<LineItem>) => void} updateItem
  * @property {(itemId: string) => void} removeItem
  * @property {(itemId: string, personId: string) => void} toggleAssignee
@@ -334,14 +334,21 @@ export const useBillStore = create()(
 
       // ---- Items ---------------------------------------------------------
 
-      /** @param {Partial<LineItem>} [overrides] */
-      addItem: (overrides) =>
-        set(
-          updateActive((bill) => ({
-            ...bill,
-            items: [...bill.items, createItem(overrides)],
-          })),
-        ),
+      /**
+       * Append an empty line item.
+       *
+       * Returns the new id so the caller can put the cursor in it. Typing the
+       * receipt is a loop of add-then-type, and making the user tap the field
+       * they just created costs one tap per line (ADR-020).
+       *
+       * @param {Partial<LineItem>} [overrides]
+       * @returns {string} The new item's id.
+       */
+      addItem: (overrides) => {
+        const item = createItem(overrides);
+        set(updateActive((bill) => ({ ...bill, items: [...bill.items, item] })));
+        return item.id;
+      },
 
       /**
        * @param {string} itemId

@@ -4,6 +4,7 @@ import { MoneyInput } from './ui/MoneyInput.jsx';
 import { PercentInput } from './ui/PercentInput.jsx';
 import { SegmentedControl } from './ui/SegmentedControl.jsx';
 import { Button } from './ui/Button.jsx';
+import { Disclosure } from './ui/Disclosure.jsx';
 import { formatCents } from '../domain/money.js';
 
 /**
@@ -21,6 +22,33 @@ const ALLOCATIONS = /** @type {Array<{value: SimpleAllocation, label: string}>} 
   { value: 'proportional', label: 'Proportional' },
   { value: 'even', label: 'Even' },
 ]);
+
+/**
+ * Describe the tip in one line, including every choice that is not the default.
+ *
+ * A post-tax basis or an even split changes what people owe, so hiding it
+ * behind a closed panel would be hiding a reason the numbers look wrong.
+ *
+ * @param {TipConfig} tip
+ * @param {number} tipCents
+ * @returns {string}
+ */
+function summarise(tip, tipCents) {
+  const unset = tipCents === 0 && tip.percent === 0 && tip.flatCents === 0;
+  return [
+    ...(unset
+      ? ['None']
+      : [
+          tip.kind === 'percent' && tip.percent > 0 ? `${tip.percent}%` : 'flat',
+          formatCents(tipCents),
+        ]),
+    tip.basis === 'posttax' ? 'post-tax' : null,
+    tip.allocation === 'even' ? 'split evenly' : null,
+    tip.roundToCents > 0 ? `rounds up to ${formatCents(tip.roundToCents)}` : null,
+  ]
+    .filter(Boolean)
+    .join(' · ');
+}
 
 /**
  * Gratuity controls: presets, custom percentage, flat amount, and round-up.
@@ -48,9 +76,7 @@ export function TipPanel({
   const isPercent = tip.kind === 'percent';
 
   return (
-    <div className="flex flex-col gap-3 border-t border-border pt-4">
-      <h3 className="text-xs font-semibold tracking-wide text-muted uppercase">Tip</h3>
-
+    <Disclosure label="Tip" summary={summarise(tip, breakdown.tipCents)}>
       <div className="flex flex-wrap gap-1">
         {PRESETS.map((percent) => {
           const active = isPercent && tip.percent === percent;
@@ -61,7 +87,7 @@ export function TipPanel({
               aria-pressed={active}
               onClick={() => onPercentChange(percent)}
               className={[
-                'tap-target rounded-md border px-3 text-sm font-medium transition-colors',
+                'tap-target flex-1 rounded-md border px-3 text-sm font-medium transition-colors',
                 active
                   ? 'border-accent bg-accent text-accent-fg'
                   : 'border-border bg-surface text-text hover:bg-surface-2',
@@ -151,13 +177,6 @@ export function TipPanel({
         options={ALLOCATIONS}
         onChange={onAllocationChange}
       />
-
-      <div className="flex items-baseline justify-between border-t border-border pt-3">
-        <span className="text-sm text-muted">Tip</span>
-        <span className="tnum text-base font-semibold text-text">
-          {formatCents(breakdown.tipCents)}
-        </span>
-      </div>
-    </div>
+    </Disclosure>
   );
 }

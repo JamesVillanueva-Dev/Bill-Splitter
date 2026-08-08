@@ -2,6 +2,8 @@ import { Plus } from 'lucide-react';
 import { GlobalChargeRow } from './GlobalChargeRow.jsx';
 import { SplitChargeRow } from './SplitChargeRow.jsx';
 import { Button } from './ui/Button.jsx';
+import { Disclosure } from './ui/Disclosure.jsx';
+import { formatCents } from '../domain/money.js';
 
 /**
  * @import { BillBreakdown, GlobalCharge, Person, SplitCharge } from '../domain/types.js'
@@ -29,28 +31,24 @@ export function ExtraChargesPanel({
   breakdown,
   actions,
 }) {
-  const total = globalCharges.length + splitCharges.length;
+  const count = globalCharges.length + splitCharges.length;
+  const totalCents = breakdown.globalChargesCents + breakdown.splitChargesCents;
+
+  // One charge is worth naming; several are only worth counting.
+  const summary =
+    count === 0
+      ? 'None'
+      : count === 1
+        ? `${globalCharges[0]?.label || splitCharges[0]?.label || 'Untitled'} ${formatCents(totalCents)}`
+        : `${count} charges · ${formatCents(totalCents)}`;
 
   /** @param {string} chargeId */
   const allocationFor = (chargeId) =>
     breakdown.chargeAllocations.find((a) => a.chargeId === chargeId);
 
   return (
-    <section
-      aria-labelledby="charges-heading"
-      className="flex flex-col gap-4 rounded-lg border border-border bg-surface p-4"
-    >
-      <div className="flex items-baseline justify-between">
-        <h2
-          id="charges-heading"
-          className="text-xs font-semibold tracking-wide text-muted uppercase"
-        >
-          Extra charges
-        </h2>
-        <span className="tnum text-xs text-faint">{total}</span>
-      </div>
-
-      {total === 0 && (
+    <Disclosure label="Charges" summary={summary}>
+      {count === 0 && (
         <p className="text-sm text-muted">
           Delivery fees, service charges, a shared bottle, or a coupon.
         </p>
@@ -106,6 +104,6 @@ export function ExtraChargesPanel({
           Split between N
         </Button>
       </div>
-    </section>
+    </Disclosure>
   );
 }

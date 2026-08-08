@@ -1,5 +1,5 @@
 import { useCallback, useMemo, useState } from 'react';
-import { AlertTriangle, Layers, Plus } from 'lucide-react';
+import { AlertTriangle, Plus } from 'lucide-react';
 import { useBillStore } from './store/useBillStore.js';
 import {
   selectActiveBill,
@@ -78,7 +78,10 @@ export default function App() {
     field?.focus();
   }, []);
 
-  const addItem = useCallback(() => store.addItem(), [store]);
+  // Put the cursor straight into the row that was just created, so adding a
+  // line and typing it are one motion rather than two.
+  const [focusItemId, setFocusItemId] = useState(/** @type {string | null} */ (null));
+  const addItem = useCallback(() => setFocusItemId(store.addItem()), [store]);
 
   useKeyboardShortcuts({
     onAddItem: addItem,
@@ -98,24 +101,19 @@ export default function App() {
         Skip to the receipt
       </a>
 
-      <div className="mx-auto max-w-3xl px-4 pt-4 pb-4 lg:max-w-6xl">
-        <div className="mb-4 flex justify-end">
-          <Button size="sm" onClick={() => setBillsOpen(true)}>
-            <Layers size={15} aria-hidden="true" />
-            Bills
-          </Button>
-        </div>
-
+      <div className="mx-auto max-w-3xl px-3 py-2 lg:max-w-6xl lg:px-4">
         <div className="lg:grid lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:gap-6">
-          <main className="flex flex-col gap-4">
+          {/* gap-2 between blocks, not gap-4: the cards already carry a 1px
+              border, so the space between them was doing the same job twice. */}
+          <main className="flex min-w-0 flex-col gap-2">
             <BillHeader
               name={bill.name}
-              createdAt={bill.createdAt}
               mode={bill.mode}
               onNameChange={store.setBillName}
               onModeChange={store.setMode}
               theme={theme}
               onToggleTheme={toggleTheme}
+              onOpenBills={() => setBillsOpen(true)}
             />
 
             <UnassignedBanner
@@ -158,6 +156,7 @@ export default function App() {
                 splits={breakdown.itemSplits}
                 onAdd={addItem}
                 makeActions={makeItemActions}
+                focusItemId={focusItemId}
               />
             )}
 
@@ -168,12 +167,15 @@ export default function App() {
               </Button>
             )}
 
+            {/* Tax, tip and charges are one card of collapsed rows. Each states
+                its own value, so the card answers "what is being added to this
+                bill?" in three lines instead of three expanded panels. */}
             <section
-              aria-labelledby="taxtip-heading"
-              className="flex flex-col gap-4 rounded-lg border border-border bg-surface p-4"
+              aria-labelledby="settings-heading"
+              className="divide-y divide-border rounded-lg border border-border bg-surface px-2"
             >
-              <h2 id="taxtip-heading" className="sr-only">
-                Tax and tip
+              <h2 id="settings-heading" className="sr-only">
+                Tax, tip and extra charges
               </h2>
               <TaxPanel
                 tax={bill.tax}
@@ -194,18 +196,17 @@ export default function App() {
                   onRoundingChange={store.setTipRounding}
                 />
               )}
+              <ExtraChargesPanel
+                globalCharges={bill.globalCharges}
+                splitCharges={bill.splitCharges}
+                people={bill.people}
+                breakdown={breakdown}
+                actions={store}
+              />
             </section>
-
-            <ExtraChargesPanel
-              globalCharges={bill.globalCharges}
-              splitCharges={bill.splitCharges}
-              people={bill.people}
-              breakdown={breakdown}
-              actions={store}
-            />
           </main>
 
-          <aside id="summary" className="mt-4 lg:mt-0">
+          <aside id="summary" className="mt-2 min-w-0 lg:mt-0">
             <div className="lg:sticky lg:top-4">
               <SummaryView
                 bill={bill}

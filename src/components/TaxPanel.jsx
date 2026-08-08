@@ -1,7 +1,8 @@
 import { MoneyInput } from './ui/MoneyInput.jsx';
 import { PercentInput } from './ui/PercentInput.jsx';
 import { SegmentedControl } from './ui/SegmentedControl.jsx';
-import { rateFromAmount } from '../domain/money.js';
+import { Disclosure } from './ui/Disclosure.jsx';
+import { formatCents, rateFromAmount } from '../domain/money.js';
 
 /**
  * @import { SimpleAllocation, TaxConfig } from '../domain/types.js'
@@ -42,10 +43,22 @@ export function TaxPanel({
       ? rateFromAmount(taxCents, itemsSubtotalCents)
       : tax.ratePercent;
 
-  return (
-    <div className="flex flex-col gap-3">
-      <h3 className="text-xs font-semibold tracking-wide text-muted uppercase">Tax</h3>
+  // Everything a collapsed row must answer without being opened: is tax set,
+  // how much is it, and is it being divided any way other than the default.
+  const unset = taxCents === 0 && displayedRate === 0;
+  const summary = [
+    ...(unset
+      ? ['None']
+      : [displayedRate > 0 ? `${displayedRate}%` : null, formatCents(taxCents)]),
+    // Shown even when the tax is zero: the choice is already made, and it will
+    // change what people owe the moment a rate is typed.
+    tax.allocation === 'even' ? 'split evenly' : null,
+  ]
+    .filter(Boolean)
+    .join(' · ');
 
+  return (
+    <Disclosure label="Tax" summary={summary}>
       <div className="flex flex-wrap items-end gap-3">
         <PercentInput
           label="Rate, percent"
@@ -77,6 +90,6 @@ export function TaxPanel({
           ? 'Weighted by what each person ordered — someone who drank water pays no tax.'
           : 'The same amount of tax for everyone on the bill.'}
       </p>
-    </div>
+    </Disclosure>
   );
 }

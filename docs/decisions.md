@@ -264,3 +264,114 @@ inline beneath the row. Only genuinely secondary flows (split-between-N, import)
 assignment is the interaction the user repeats once per line on a 15-line receipt. Inline chips make
 it one tap with no open/close cost, and keep the whole receipt visible so the user can see what is
 still unassigned while they work.
+
+---
+
+## ADR-016 — Tax, tip and charges collapse to rows that state their own value
+
+**Context.** The three settings panels rendered fully expanded at all times, between the receipt and
+the summary, costing 1120px of the 6155px page at 360px. Most bills use tax and tip and nothing
+else, and once they are set they are not touched again.
+
+**Options.** Leave them open. Move them behind a dialog. Collapse them to a header that shows only
+the label. Collapse them to a header that shows the current value.
+
+**Choice.** One card of three disclosure rows, each stating its value: `Tax 8.75% · $2.63`,
+`Tip 20% · $6.00`, `Charges Delivery $7.00`. Any non-default choice — an even split, a post-tax
+basis, a round-up — is named in the collapsed line. The `Disclosure` primitive enforces the shape;
+`src/App.test.jsx` enforces the behaviour with four contract tests.
+
+**Rationale.** A row reading only "Tip" forces a tap to answer "did I set a tip?", which is worse
+than leaving the panel open. A row reading "Tip 20% · $6.00 · post-tax" answers it and also explains
+a total that looks higher than expected. Hiding a setting that changes what people owe is how a user
+stops trusting the arithmetic, so the value is not decoration — it is the condition that makes
+collapsing safe at all.
+
+Open state is component state, not persisted. It survives every edit because the panel stays
+mounted, and it is a view preference — putting it in the bill would mean a schema migration for
+something that changes no number.
+
+---
+
+## ADR-017 — The item row is two lines, and its secondary actions moved into the split panel
+
+**Context.** A 14-line receipt renders `ItemRow` 14 times, so a pixel of row height costs 14 pixels
+of scrolling. The row stacked four blocks — name, price × quantity + total, chips + three buttons,
+per-person preview — and at 360px two of them wrapped, making the row 265px tall. Nothing was
+visible in the first screen.
+
+**Choice.** Two lines, each one 44px tap target tall: name + price + quantity on the first, person
+chips + a split-options button on the second. The quantity stepper became a single field, the line
+total renders only when quantity ≠ 1, the preview line is gone, and assign-everyone and delete moved
+into the split-options panel. 265px → 97px.
+
+**Rationale.** Each cut removes something that was repeating information or spending a 44px control
+on a rare action. Two of the stepper's three controls existed to change a number that is 1 on almost
+every line; at quantity 1 the line total repeated the price field exactly; the chips already say who
+is on the item. Assign-everyone and delete were competing with five chips for 336px of width, and
+both answer the same question the split panel opens to answer. Delete also stops being a mis-tap
+away from the chips, which are the most-tapped controls in the app.
+
+The row still grows in the unassigned state — the warning word sits at the head of the chip strip,
+beside the chips that fix it. Density is for the good case; the broken case is allowed to shout.
+
+---
+
+## ADR-018 — App-level controls live in the bill header
+
+**Context.** The Bills button sat alone in a right-aligned row above everything else, spending a
+full 60px band on one control, and the header carried a created-at date on its own line.
+
+**Choice.** Bills and theme are icon buttons in the header beside the mode toggle. The date is gone.
+
+**Rationale.** A row that holds one button is a row of padding with a button in it. The date is
+never acted on while editing a bill, and the bills list — the one screen where a user chooses
+between two bills — has always shown it.
+
+---
+
+## ADR-019 — Removing a person lives inside renaming them
+
+**Context.** Every person chip carried a permanent × button, which doubled the width of each chip
+and made the people strip 266px tall for five people.
+
+**Choice.** Tapping a chip opens the rename field, which is where the Remove button lives.
+
+**Rationale.** Two 44px controls per person, one of them destructive, next to the control a user
+taps most often nearby. Renaming and removing are both "change this person", they are reached the
+same way, and the delete already has an undo (ADR-014) so the extra tap costs nothing in
+recoverability. The strip halved in height and lost five buttons from the resting page.
+
+---
+
+## ADR-020 — Adding a line item puts the cursor in it
+
+**Context.** Typing a receipt is a loop: add a line, type it, add the next. The user had to tap the
+field they had just created.
+
+**Choice.** `addItem` returns the new id; the row that matches takes focus on mount.
+
+**Rationale.** One tap per line, fourteen taps on a fourteen-line receipt, in the app's tightest
+loop. It is the only place `autoFocus` is used on the editor, and it points at the thing the user is
+already looking at.
+
+---
+
+## ADR-021 — The person palette lives in `@theme static`
+
+**Context.** Found while screenshotting the density pass: in light mode every selected person chip
+rendered white initials on a white circle. The colour system that the whole identity model rests on
+did not exist in the default theme.
+
+**Cause.** Tailwind v4 emits a `@theme` variable only where it can see a utility class referencing
+it. The eight `--color-person-*` tokens are read exclusively through an inline
+`style={{ backgroundColor: 'var(--color-person-indigo)' }}` in `PersonChip`, which Tailwind cannot
+see, so the palette was tree-shaken out of the light `:root`. The dark values sit in a hand-written
+`:root[data-theme='dark']` block, which is never tree-shaken — so the bug was invisible in dark mode
+and invisible to jsdom, which does no layout and computes no colour.
+
+**Choice.** Move the palette to its own `@theme static` block, which always emits.
+
+**Rationale.** The alternative — adding a dummy utility somewhere to keep the tokens alive — makes
+correctness depend on a class nobody must ever delete. `static` states the requirement directly. The
+lesson generalises: a token consumed only through inline `var()` needs `@theme static`.

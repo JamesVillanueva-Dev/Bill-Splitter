@@ -1,4 +1,4 @@
-import { Moon, Sun } from 'lucide-react';
+import { Layers, Moon, Sun } from 'lucide-react';
 import { SegmentedControl } from './ui/SegmentedControl.jsx';
 
 /**
@@ -11,68 +11,75 @@ const MODES = /** @type {Array<{value: BillMode, label: string}>} */ ([
 ]);
 
 /**
- * Bill name, date, mode toggle, and the theme control.
+ * Bill name, mode toggle, and the two app-level controls.
+ *
+ * The created-at date used to sit here and is gone: it is never acted on while
+ * editing, and the bills list — where you actually pick between two bills — has
+ * always shown it. Bills and theme moved in from the row above, which was
+ * spending a full 60px band on a single button (ADR-018).
  *
  * @param {Object} props
  * @param {string} props.name
- * @param {number} props.createdAt
  * @param {BillMode} props.mode
  * @param {(name: string) => void} props.onNameChange
  * @param {(mode: BillMode) => void} props.onModeChange
  * @param {'light' | 'dark'} props.theme
  * @param {() => void} props.onToggleTheme
+ * @param {() => void} props.onOpenBills
  * @returns {import('react').ReactElement}
  */
 export function BillHeader({
   name,
-  createdAt,
   mode,
   onNameChange,
   onModeChange,
   theme,
   onToggleTheme,
+  onOpenBills,
 }) {
-  const date = new Date(createdAt).toLocaleDateString('en-US', {
-    month: 'short',
-    day: 'numeric',
-    year: 'numeric',
-  });
-
   return (
-    <header className="flex flex-col gap-3">
-      <div className="flex items-center gap-2">
-        <input
-          aria-label="Bill name"
-          placeholder="New bill"
-          value={name}
-          onChange={(event) => onNameChange(event.target.value)}
-          className="min-w-0 flex-1 rounded-sm bg-transparent text-2xl font-semibold text-text placeholder:text-faint focus:outline-none"
-        />
-        <button
-          type="button"
-          onClick={onToggleTheme}
-          aria-label={`Switch to ${theme === 'dark' ? 'light' : 'dark'} theme`}
-          className="tap-target flex shrink-0 items-center justify-center rounded-md border border-border text-muted transition-colors hover:bg-surface-2 hover:text-text"
-        >
-          {theme === 'dark' ? (
-            <Sun size={16} aria-hidden="true" />
-          ) : (
-            <Moon size={16} aria-hidden="true" />
-          )}
-        </button>
-      </div>
+    <header className="flex flex-wrap items-center gap-2">
+      {/* Full width on a phone: sharing the line with the mode toggle and two
+          buttons left the field 60px wide, and wrapping the whole header cost
+          more height than giving the name a line of its own. */}
+      <input
+        aria-label="Bill name"
+        placeholder="New bill"
+        value={name}
+        onChange={(event) => onNameChange(event.target.value)}
+        className="w-full min-w-32 rounded-sm bg-transparent text-xl font-semibold text-text placeholder:text-faint focus:outline-none sm:w-auto sm:flex-1"
+      />
 
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="text-sm text-muted">{date}</p>
-        <SegmentedControl
-          hideLegend
-          legend="Bill mode"
-          name="bill-mode"
-          value={mode}
-          options={MODES}
-          onChange={onModeChange}
-        />
-      </div>
+      <SegmentedControl
+        hideLegend
+        legend="Bill mode"
+        name="bill-mode"
+        value={mode}
+        options={MODES}
+        onChange={onModeChange}
+      />
+
+      <button
+        type="button"
+        onClick={onToggleTheme}
+        aria-label={`Switch to ${theme === 'dark' ? 'light' : 'dark'} theme`}
+        className="tap-target flex shrink-0 items-center justify-center rounded-md border border-border text-muted transition-colors hover:bg-surface-2 hover:text-text"
+      >
+        {theme === 'dark' ? (
+          <Sun size={16} aria-hidden="true" />
+        ) : (
+          <Moon size={16} aria-hidden="true" />
+        )}
+      </button>
+
+      <button
+        type="button"
+        onClick={onOpenBills}
+        aria-label="Bills"
+        className="tap-target flex shrink-0 items-center justify-center rounded-md border border-border text-muted transition-colors hover:bg-surface-2 hover:text-text"
+      >
+        <Layers size={16} aria-hidden="true" />
+      </button>
     </header>
   );
 }

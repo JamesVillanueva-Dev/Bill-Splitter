@@ -3,6 +3,13 @@
 ASCII wireframes for every screen and key state. Each file documents the layout, the interactions
 available, the states the screen can be in, and its accessibility contract.
 
+> **These drawings predate the density pass.** The interactions, states, and accessibility contracts
+> below still hold, but the *arrangement* of several screens has since changed: the item row is two
+> lines rather than four, tax/tip/charges collapse to summary rows, and the people strip holds
+> removal inside the rename state. See [../density-audit.md](../density-audit.md) for what moved,
+> what it cost, and why — and [../decisions.md](../decisions.md) ADR-016 to ADR-021 for the
+> reasoning. Files 01, 02, 03, 05 and 06 are the ones that have drifted.
+
 | File | Screen | Breakpoint |
 |---|---|---|
 | [01-mobile-bill-editor.md](./01-mobile-bill-editor.md) | Bill editor, primary working screen | 360–767px |

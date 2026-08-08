@@ -31,29 +31,44 @@ This app fixes each of those specifically, and says so in the docs.
 
 ## What it looks like
 
-**Mobile (360–767px).** A single column. The bill name sits at the top as an editable field, with a
-Restaurant/General segmented toggle beneath it. If anything is unassigned, an amber-bordered banner
-sits directly under the toggle reading "2 items unassigned — $32.00 isn't on anyone's total yet"
+**Mobile (360–767px).** A single column, built so the receipt gets the pixels and everything else
+gets out of the way. The bill name is an editable field on the top line; the Restaurant/General
+toggle, the theme button, and the bills button share the line below it. If anything is unassigned,
+an amber-bordered banner appears reading "2 items unassigned — $32.00 isn't on anyone's total yet"
 with a **Review →** button that moves focus to the first offending row.
 
-People appear as circular chips — a coloured ring with the person's initials inside, their name
-beside it. Below that, the receipt: one card per line item with a name field, a `$` price field, a
-`×` and a quantity stepper, and the line total right-aligned in tabular figures. Under each row sits
-a strip of person chips; tapping one fills it with that person's colour and adds them to the item.
-An unassigned row carries a 3px amber left edge, a warning triangle, and the literal word
-`UNASSIGNED`.
+People are one strip: a coloured ring with the person's initials, their name beside it, and the
+field that adds the next one flowing along after the last chip. Tapping a person opens their name
+for editing, with the Remove button there.
+
+Then the receipt. Each line item is two rows of 44px controls: the item name, its `$` price and a
+`× n` quantity field on the first; the person chips and a **⋯** button on the second. Tapping a chip
+fills it with that person's colour and adds them to the item — no modal, one tap. The line total
+appears once quantity is anything other than 1. **⋯** expands the split-mode editor, which also
+holds *assign everyone* and *delete*. An unassigned row carries a 3px amber left edge, a warning
+triangle, and the literal word `UNASSIGNED` at the head of its chip strip, next to the chips that
+fix it.
+
+Tax, tip and charges are three collapsed rows in one card, each stating its own value —
+`TAX 8.75% · $2.63`, `TIP 20% · $6.00`, `CHARGES Delivery $7.00` — and expanding on tap. Anything
+you chose that is not the default is named in the collapsed row too, so a post-tax tip basis or an
+even tax split can never be quietly changing the numbers behind a closed panel.
 
 Pinned to the bottom of the viewport is a bar with a 1px top border showing the running grand total
 in large tabular numerals, with a **Split** button beside it. The total flashes faintly whenever it
 changes.
 
 **Desktop (≥1024px).** The same components re-flow into two columns: the receipt on the left, a
-sticky results panel on the right. The results panel shows the grand total in the accent colour with
-a component breakdown beneath it (`Items $78.00 · Tax $2.63 · Tip $15.60 · Charges $7.00`), then one
-card per person. Expanding a card reveals every line behind their number — each item and their share
-of it, their tax share, their tip share, and each charge separately. At the bottom, a green
-reconciliation line spells out the arithmetic: `$34.05 + $28.05 + $8.22 = $70.32 — reconciled to the
-penny`.
+sticky results panel on the right. From 768px the item row folds to a single line — name, price,
+quantity and the whole chip strip — so a 14-line receipt fits on one screen. The results
+panel shows the grand total in the accent colour with a component breakdown beneath it
+(`Items $78.00 · Tax $2.63 · Tip $15.60 · Charges $7.00`), then one card per person. Expanding a
+card reveals every line behind their number — each item and their share of it, their tax share,
+their tip share, and each charge separately. At the bottom, a green reconciliation line spells out
+the arithmetic: `$34.05 + $28.05 + $8.22 = $70.32 — reconciled to the penny`.
+
+The layout is measured, not asserted: [docs/density-audit.md](./docs/density-audit.md) records real
+browser numbers for every viewport, including the ones this pass failed to hit.
 
 **Both themes are first-class.** Light is a warm off-white (`#fbfbfa`) with near-black text; dark is
 a true near-black (`#0d0d0f`) with a lifted indigo accent. Separation comes from 1px borders, never
@@ -73,8 +88,9 @@ Full annotated wireframes for every screen and state are in
 - Three split modes per item: **even**, **shares** (integer weights, for a 2:1 pitcher), and
   **exact** (explicit amounts with a live running remainder that refuses to call the item settled
   until it balances).
-- Tap-a-chip assignment with no modal, plus an "assign everyone" shortcut that clears the row on a
-  second press.
+- Tap-a-chip assignment with no modal. Adding a line puts the cursor straight into it, so add-then-
+  type is one motion. "Assign everyone" (which clears the row on a second press) and delete live in
+  the row's **⋯** panel.
 - Unassigned items surfaced in four places at once: a persistent banner, the row itself, the
   summary, and the sticky total bar.
 
@@ -247,7 +263,8 @@ src/
 docs/
   ui-research.md     What the research found and what it changed
   user-stories.md    28 stories with Given/When/Then criteria
-  decisions.md       15 architecture decision records
+  decisions.md       21 architecture decision records
+  density-audit.md   Measured layout: where the vertical space goes
   wireframes/        Annotated wireframes, one file per screen
 ```
 
@@ -292,5 +309,6 @@ goes through `allocateCents`, and the sum invariant is not negotiable.
 
 - [UI research](./docs/ui-research.md) — sources, findings, and the design tokens they produced
 - [User stories](./docs/user-stories.md) — 28 stories with acceptance criteria
-- [Decisions](./docs/decisions.md) — 15 ADRs
-- [Wireframes](./docs/wireframes/) — every screen and key state
+- [Decisions](./docs/decisions.md) — 21 ADRs
+- [Density audit](./docs/density-audit.md) — measured heights, tap counts, and the targets that were missed
+- [Wireframes](./docs/wireframes/) — every screen and key state, drawn before the density pass

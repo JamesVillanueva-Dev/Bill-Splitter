@@ -70,7 +70,11 @@ export function PersonChip({
       aria-label={labelPrefix ? `${displayName}, ${labelPrefix}` : displayName}
       onClick={() => onToggle(person.id)}
       className={[
-        'tap-target inline-flex items-center gap-2 rounded-full border px-1 pr-2',
+        'tap-target inline-flex items-center justify-center gap-2 rounded-full border',
+        // Without a name there is nothing to pad away from: the 44px minimum
+        // already gives the finger its target, and extra padding would only
+        // push the next chip off the strip.
+        showName ? 'px-1 pr-2' : 'px-1',
         'transition-colors duration-(--motion-fast) ease-(--ease-out-soft)',
         selected ? 'border-border-strong bg-surface-2' : 'border-transparent',
         'hover:bg-surface-2',

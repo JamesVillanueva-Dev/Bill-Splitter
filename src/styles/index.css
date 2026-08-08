@@ -34,17 +34,6 @@
   --color-success: #1f7a4d;
   --color-success-soft: #e7f6ee;
 
-  /* Person identity palette — eight hues, assigned round-robin.
-     Colour never carries meaning alone; it always travels with initials. */
-  --color-person-indigo: #4c5fd7;
-  --color-person-teal: #0d7d78;
-  --color-person-amber: #9a6700;
-  --color-person-rose: #c2185b;
-  --color-person-violet: #7b3ec4;
-  --color-person-lime: #4a7c15;
-  --color-person-sky: #0369a1;
-  --color-person-orange: #b4530a;
-
   /* Type scale — 1.2 ratio */
   --text-xs: 0.75rem;
   --text-sm: 0.875rem;
@@ -75,6 +64,30 @@
 
   /* Minimum comfortable tap target on a phone at a restaurant table */
   --tap-min: 44px;
+}
+
+/*
+ * Person identity palette — eight hues, assigned round-robin. Colour never
+ * carries meaning alone; it always travels with initials.
+ *
+ * `@theme static`, not `@theme`: these are the only tokens in the app read
+ * exclusively through an inline `var(--color-person-*)` in PersonChip, never
+ * through a utility class. Tailwind v4 emits a theme variable only when it can
+ * see a utility using it, so under a plain `@theme` this whole block was
+ * dropped from the light `:root` — leaving `background-color: var(<undefined>)`
+ * on selected chips and their white initials on a white circle. The dark block
+ * below is hand-written CSS, so it survived, which is why the bug was only ever
+ * visible in the default theme.
+ */
+@theme static {
+  --color-person-indigo: #4c5fd7;
+  --color-person-teal: #0d7d78;
+  --color-person-amber: #9a6700;
+  --color-person-rose: #c2185b;
+  --color-person-violet: #7b3ec4;
+  --color-person-lime: #4a7c15;
+  --color-person-sky: #0369a1;
+  --color-person-orange: #b4530a;
 }
 
 /*

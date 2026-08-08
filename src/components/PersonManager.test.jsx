@@ -91,11 +91,19 @@ describe('renaming', () => {
 });
 
 describe('removing', () => {
-  it('names the person in the remove control', async () => {
+  it('names the person in the remove control, inside the rename state', async () => {
     const user = userEvent.setup();
     const { onRemove } = setup();
 
+    // A permanent delete button beside every chip doubled the width of each
+    // one and sat a mis-tap away from the name it deletes (ADR-019).
+    expect(
+      screen.queryByRole('button', { name: 'Remove Bob' }),
+    ).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Rename Bob' }));
     await user.click(screen.getByRole('button', { name: 'Remove Bob' }));
+
     expect(onRemove).toHaveBeenCalledWith('b');
   });
 });
@@ -106,8 +114,11 @@ describe('empty and edge states', () => {
     expect(screen.getByText(/Who's splitting this bill\?/)).toBeInTheDocument();
   });
 
-  it('labels an unnamed person readably', () => {
+  it('labels an unnamed person readably', async () => {
+    const user = userEvent.setup();
     setup({ people: [{ id: 'x', name: '', color: 'rose' }] });
+
+    await user.click(screen.getByRole('button', { name: 'Rename Unnamed' }));
     expect(screen.getByRole('button', { name: 'Remove Unnamed' })).toBeInTheDocument();
   });
 

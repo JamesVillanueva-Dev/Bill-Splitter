@@ -18,15 +18,17 @@ import { Button } from './ui/Button.jsx';
  * @param {() => void} props.onAdd
  * @param {(itemId: string) => ItemRowActions} props.makeActions Builds the
  *   action set for one row, so this component stays free of store wiring.
+ * @param {string | null} [props.focusItemId] The row that was just added, which
+ *   takes the cursor as it mounts.
  * @returns {import('react').ReactElement}
  */
-export function ItemList({ items, people, splits, onAdd, makeActions }) {
+export function ItemList({ items, people, splits, onAdd, makeActions, focusItemId }) {
   return (
     <section
       aria-labelledby="items-heading"
       className="rounded-lg border border-border bg-surface"
     >
-      <div className="flex items-baseline justify-between border-b border-border px-4 py-3">
+      <div className="flex items-baseline justify-between border-b border-border px-3 py-1.5">
         <h2
           id="items-heading"
           className="text-xs font-semibold tracking-wide text-muted uppercase"
@@ -61,10 +63,11 @@ export function ItemList({ items, people, splits, onAdd, makeActions }) {
                 people={people}
                 split={splits[index]}
                 actions={makeActions(item.id)}
+                autoFocus={item.id === focusItemId}
               />
             ))}
           </ul>
-          <div className="border-t border-border p-3">
+          <div className="border-t border-border p-2">
             <Button variant="secondary" fullWidth onClick={onAdd}>
               <Plus size={16} aria-hidden="true" />
               Add item

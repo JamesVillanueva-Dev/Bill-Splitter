@@ -70,6 +70,33 @@ function itemRow(label) {
   return row;
 }
 
+/**
+ * Open a collapsed settings panel by its accessible name.
+ *
+ * Tax, tip and charges each render as one summary row that expands on tap, so
+ * their controls are one disclosure away rather than always on screen.
+ *
+ * @param {ReturnType<typeof userEvent.setup>} user
+ * @param {RegExp} name
+ */
+async function openPanel(user, name) {
+  await user.click(screen.getByRole('button', { name }));
+}
+
+/**
+ * Open an item row's split-options panel, which holds the row's secondary
+ * actions (assign everyone, delete) as well as the split modes.
+ *
+ * @param {ReturnType<typeof userEvent.setup>} user
+ * @param {string} label
+ * @returns {Promise<HTMLElement>} The row.
+ */
+async function openRowOptions(user, label) {
+  const row = itemRow(label);
+  await user.click(within(row).getByRole('button', { name: /^Split options for/ }));
+  return row;
+}
+
 describe('first run', () => {
   it('teaches the user what to do next instead of showing a blank box', () => {
     render(<App />);
@@ -112,6 +139,8 @@ describe('adding people', () => {
     render(<App />);
 
     await addPerson(user, 'Alice');
+    // Removal lives inside the rename state, not beside every chip.
+    await user.click(screen.getByRole('button', { name: 'Rename Alice' }));
     await user.click(screen.getByLabelText('Remove Alice'));
 
     expect(screen.queryByLabelText('Rename Alice')).not.toBeInTheDocument();
@@ -133,6 +162,20 @@ describe('assigning items', () => {
 
     const row = itemRow('Taco');
     expect(within(row).getByText('$13.50')).toBeInTheDocument();
+  });
+
+  it('puts the cursor in the row it just created', async () => {
+    const user = userEvent.setup();
+    render(<App />);
+
+    await addPerson(user, 'Alice');
+    await user.click(screen.getByRole('button', { name: /add the first item/i }));
+
+    // The tap that adds a line is the same tap that starts typing it: on a
+    // 14-line receipt, needing a second one costs 14 taps.
+    const rows = screen.getAllByRole('listitem');
+    const field = within(rows[rows.length - 1]).getByLabelText('Item name');
+    expect(field).toHaveFocus();
   });
 
   it('assigns by tapping a chip and exposes the state via aria-pressed', async () => {
@@ -161,7 +204,7 @@ describe('assigning items', () => {
     await addPerson(user, 'Bob');
     await addItem(user, 'Gyoza', '18.00');
 
-    const row = itemRow('Gyoza');
+    const row = await openRowOptions(user, 'Gyoza');
     await user.click(
       within(row).getByRole('button', { name: /Assign everyone to Gyoza/ }),
     );
@@ -232,12 +275,15 @@ describe('the worked example, driven through the UI', () => {
     );
 
     // Tax 8.75% on the $30.00 subtotal.
+    await openPanel(user, /^Tax/);
     await user.type(screen.getByLabelText('Rate, percent'), '8.75');
 
     // Tip 20% on the pre-tax subtotal, proportional (both defaults).
+    await openPanel(user, /^Tip/);
     await user.click(screen.getByRole('button', { name: /^20%/ }));
 
     // A $7.00 delivery fee split evenly three ways.
+    await openPanel(user, /^Charges/);
     await user.click(screen.getByRole('button', { name: /Global cost/ }));
     const chargeName = screen.getByLabelText('Charge name');
     await user.type(chargeName, 'Delivery fee');
@@ -286,6 +332,7 @@ describe('restaurant and general mode', () => {
     await user.click(
       within(itemRow('Ramen')).getByRole('button', { name: /Alice, assign to Ramen/ }),
     );
+    await openPanel(user, /^Tip/);
     await user.click(screen.getByRole('button', { name: /^20%/ }));
 
     const grandTotal = () => screen.getByRole('region', { name: 'Grand total' });
@@ -310,6 +357,7 @@ describe('split-between-N charges', () => {
     await addPerson(user, 'Alice');
     await addPerson(user, 'Bob');
 
+    await openPanel(user, /^Charges/);
     await user.click(screen.getByRole('button', { name: /Split between N/ }));
     await user.type(screen.getByLabelText('Split charge name'), 'Cake');
     const amount = screen.getByLabelText(/^Amount for Cake/);
@@ -351,6 +399,7 @@ describe('discounts', () => {
       within(itemRow('Ramen')).getByRole('button', { name: /Alice, assign to Ramen/ }),
     );
 
+    await openPanel(user, /^Charges/);
     await user.click(screen.getByRole('button', { name: /Global cost/ }));
     await user.type(screen.getByLabelText('Charge name'), 'Promo');
     const amount = screen.getByLabelText(/^Amount for Promo/);
@@ -389,6 +438,94 @@ describe('copy summary', () => {
     await user.click(screen.getByRole('button', { name: /Copy summary/ }));
 
     expect(await screen.findByRole('button', { name: /Copied/ })).toBeInTheDocument();
+  });
+});
+
+/**
+ * The contract that keeps progressive disclosure from becoming hidden state.
+ *
+ * A collapsed row must state its own value, and must keep stating it after the
+ * value changes — otherwise a setting can be active while invisible, which is
+ * how a user stops trusting the total (ADR-016).
+ */
+describe('collapsed settings panels', () => {
+  it('states the tax it is applying, and updates when it changes', async () => {
+    const user = userEvent.setup();
+    render(<App />);
+
+    const closed = () => screen.getByRole('button', { name: /^Tax/ });
+    expect(closed()).toHaveTextContent('None');
+    expect(closed()).toHaveAttribute('aria-expanded', 'false');
+
+    await openPanel(user, /^Tax/);
+    expect(closed()).toHaveAttribute('aria-expanded', 'true');
+
+    await addPerson(user, 'Alice');
+    await addItem(user, 'Ramen', '10.00');
+    await user.type(screen.getByLabelText('Rate, percent'), '10');
+
+    expect(closed()).toHaveTextContent('10%');
+    expect(closed()).toHaveTextContent('$1.00');
+  });
+
+  it('surfaces a non-default tax allocation without being opened', async () => {
+    const user = userEvent.setup();
+    render(<App />);
+
+    await openPanel(user, /^Tax/);
+    await user.click(screen.getByRole('radio', { name: 'Even' }));
+    await openPanel(user, /^Tax/); // close it again
+
+    const closed = screen.getByRole('button', { name: /^Tax/ });
+    expect(closed).toHaveAttribute('aria-expanded', 'false');
+    expect(closed).toHaveTextContent('split evenly');
+  });
+
+  it('states the tip, its basis, and any round-up', async () => {
+    const user = userEvent.setup();
+    render(<App />);
+
+    await addPerson(user, 'Alice');
+    await addItem(user, 'Ramen', '20.00');
+    await user.click(
+      within(itemRow('Ramen')).getByRole('button', { name: /Alice, assign to Ramen/ }),
+    );
+
+    const closed = () => screen.getByRole('button', { name: /^Tip/ });
+    expect(closed()).toHaveTextContent('None');
+
+    await openPanel(user, /^Tip/);
+    await user.click(screen.getByRole('button', { name: /^20%/ }));
+    expect(closed()).toHaveTextContent('20%');
+    expect(closed()).toHaveTextContent('$4.00');
+
+    await user.click(screen.getByRole('radio', { name: 'Post-tax total' }));
+    expect(closed()).toHaveTextContent('post-tax');
+
+    await user.click(screen.getByRole('button', { name: '$5.00' }));
+    expect(closed()).toHaveTextContent('rounds up to $5.00');
+  });
+
+  it('counts the charges it is holding', async () => {
+    const user = userEvent.setup();
+    render(<App />);
+
+    await addPerson(user, 'Alice');
+
+    const closed = () => screen.getByRole('button', { name: /^Charges/ });
+    expect(closed()).toHaveTextContent('None');
+
+    await openPanel(user, /^Charges/);
+    await user.click(screen.getByRole('button', { name: /Global cost/ }));
+    await user.type(screen.getByLabelText('Charge name'), 'Delivery');
+    const amount = screen.getByLabelText(/^Amount for Delivery/);
+    await user.clear(amount);
+    await user.type(amount, '7.00');
+
+    expect(closed()).toHaveTextContent('Delivery $7.00');
+
+    await user.click(screen.getByRole('button', { name: /Split between N/ }));
+    expect(closed()).toHaveTextContent('2 charges');
   });
 });
 
