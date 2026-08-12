@@ -7,6 +7,8 @@ including tax, tip, shared costs, and "split this $60 cake four ways" — reconc
 
 Everything runs on your device. No account, no server, no network calls.
 
+**[Try it →](https://jamesvillanueva-dev.github.io/Bill-Splitter/)**
+
 ---
 
 ## Why this exists
@@ -224,6 +226,22 @@ Requires Node 20 or 22. Then open http://localhost:5173.
 | `npm run format` | Prettier, writing changes |
 | `npm run format:check` | Prettier in check mode (what CI runs) |
 | `npm run typecheck` | `tsc -p jsconfig.json --noEmit` — JSDoc types, `checkJs` + `strict` |
+
+## Deployment
+
+Pushes to `main` publish to GitHub Pages via
+[`.github/workflows/deploy.yml`](.github/workflows/deploy.yml), which runs the test suite first so a
+red commit cannot reach the live site.
+
+Pages serves a project site from `/<repo>/` rather than the domain root, so the build needs that
+prefix baked into every asset URL. The workflow passes it as `BASE_PATH`; locally the Vite config
+defaults to `/`, so `dev` and `preview` need no extra setup. To reproduce the deployed build exactly:
+
+```bash
+BASE_PATH=/Bill-Splitter/ npm run build
+```
+
+Enabling this on a fork is a one-time repo setting: **Settings → Pages → Source → GitHub Actions**.
 
 ## Keyboard shortcuts
 
